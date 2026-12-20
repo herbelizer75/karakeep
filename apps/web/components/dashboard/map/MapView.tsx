@@ -9,8 +9,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useTRPC } from "@karakeep/shared-react/trpc";
 
-import type { PointGroup } from "./group";
-import { groupPoints } from "./group";
+import BookmarkList from "./BookmarkList";
+import type { PointGroup, ViewBounds } from "./group";
+import { groupPoints, pointsInView } from "./group";
 import PlacePanel from "./PlacePanel";
 
 const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false });
@@ -30,6 +31,7 @@ export default function MapView() {
   const [movingKey, setMovingKey] = useState<string | null>(null);
   const [center, setCenter] = useState<[number, number] | null>(null);
   const [locationDenied, setLocationDenied] = useState(false);
+  const [view, setView] = useState<ViewBounds | null>(null);
 
   const groups = useMemo(
     () => groupPoints(data?.points ?? [], tag || null),
@@ -45,6 +47,10 @@ export default function MapView() {
     [data],
   );
   const group = groups.find((g) => g.key === selected);
+  const listed = useMemo(
+    () => group?.points ?? (view ? pointsInView(groups, view) : []),
+    [group, groups, view],
+  );
 
   const onMoved = useCallback(
     (moved: PointGroup, lat: number, lng: number) => {
@@ -99,31 +105,94 @@ export default function MapView() {
           </span>
         )}
       </div>
-      <MapCanvas
-        groups={groups}
-        movingKey={movingKey}
-        center={center}
-        onSelect={setSelected}
-        onMoved={onMoved}
-      />
-      {data && data.points.length === 0 && (
-        <p className="text-sm text-muted-foreground">{t("map.empty")}</p>
-      )}
-      {group && (
-        <PlacePanel
-          group={group}
-          moving={movingKey === group.key}
-          onMove={() =>
-            setMovingKey(movingKey === group.key ? null : group.key)
-          }
-          onHide={(bookmarkId) =>
-            mutate({ bookmarkId, point: null, hidden: true })
-          }
-          onReset={(bookmarkId) =>
-            mutate({ bookmarkId, point: null, hidden: false, reset: true })
-          }
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,30rem)]">
+        <MapCanvas
+          groups={groups}
+          movingKey={movingKey}
+          center={center}
+          onSelect={setSelected}
+          onMoved={onMoved}
+          onView={setView}
         />
-      )}
+        <section
+          aria-label={t("map.in_view")}
+          className="flex min-w-0 flex-col gap-2 lg:h-[calc(100dvh-14rem)] lg:min-h-80 lg:overflow-y-auto"
+        >
+          <h2 className="text-sm font-medium">
+            {group ? t("map.at_place") : t("map.in_view")} ({listed.length})
+          </h2>
+          {group && (
+            <PlacePanel
+              group={group}
+              moving={movingKey === group.key}
+              onMove={() =>
+                setMovingKey(movingKey === group.key ? null : group.key)
+              }
+              onClose={() => {
+                setSelected(null);
+                setMovingKey(null);
+              }}
+            />
+          )}
+          {data && data.points.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("map.empty")}</p>
+          ) : (
+            data &&
+            listed.length === 0 && (
+              <p className="text-sm text-muted-foreground">
+                {t("map.nothing_in_view")}
+              </p>
+            )
+          )}
+          <BookmarkList
+            key={selected ?? "view"}
+            points={listed}
+            extra={(point) =>
+              (group || point.source === "region") && (
+                <div className="flex flex-wrap items-center gap-2 border-t px-3 py-1">
+                  {point.source === "region" && (
+                    <span className="text-xs text-muted-foreground">
+                      {t("map.approximate")}
+                    </span>
+                  )}
+                  {group && point.source === "override" && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        mutate({
+                          bookmarkId: point.bookmarkId,
+                          point: null,
+                          hidden: false,
+                          reset: true,
+                        })
+                      }
+                    >
+                      {t("map.reset")}
+                    </Button>
+                  )}
+                  {group && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="ms-auto"
+                      onClick={() =>
+                        mutate({
+                          bookmarkId: point.bookmarkId,
+                          point: null,
+                          hidden: true,
+                        })
+                      }
+                    >
+                      {t("map.hide")}
+                    </Button>
+                  )}
+                </div>
+              )
+            }
+          />
+        </section>
+      </div>
       {!!data?.unplaced.length && (
         <details>
           <summary className="cursor-pointer text-sm">

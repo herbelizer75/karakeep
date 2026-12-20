@@ -21,6 +21,8 @@ export interface MapStore {
   putPage(bookmarkId: string, url: string, point: LatLng | null): void;
   getOverride(userId: string, bookmarkId: string): Override | undefined;
   setOverride(userId: string, bookmarkId: string, value: Override | null): void;
+  /** Bookmarks the user placed or hid by hand. */
+  listOverrideIds(userId: string): string[];
   close(): void;
 }
 
@@ -99,6 +101,12 @@ export function openMapStore(file: string): MapStore {
         value.point?.lng ?? null,
         value.hidden ? 1 : 0,
       );
+    },
+    listOverrideIds(userId) {
+      const rows = db
+        .prepare("SELECT bookmarkId FROM overrides WHERE userId = ?")
+        .all(userId) as { bookmarkId: string }[];
+      return rows.map((r) => r.bookmarkId);
     },
     close() {
       db.close();

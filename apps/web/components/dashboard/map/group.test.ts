@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import type { MapPoint } from "@karakeep/trpc/routers/map";
 
-import { groupPoints } from "./group";
+import { groupPoints, pointsInView } from "./group";
 
 const point = (id: string, lat: number, ...tags: string[]): MapPoint => ({
   bookmarkId: id,
@@ -36,5 +36,38 @@ describe("groupPoints", () => {
 
   test("handles an empty list", () => {
     expect(groupPoints([], null)).toEqual([]);
+  });
+});
+
+describe("pointsInView", () => {
+  const view = { south: 49, west: 6, north: 51, east: 8 };
+  const ids = (
+    points: MapPoint[],
+    bounds: Parameters<typeof pointsInView>[1],
+  ) => pointsInView(groupPoints(points, null), bounds).map((p) => p.bookmarkId);
+
+  test("keeps only points inside the view", () => {
+    const outside = { ...point("east", 50), lng: 9 };
+    expect(ids([point("in", 50), point("north", 52), outside], view)).toEqual([
+      "in",
+    ]);
+  });
+
+  test("lists the points nearest to the centre first", () => {
+    expect(ids([point("far", 50.9), point("near", 50.1)], view)).toEqual([
+      "near",
+      "far",
+    ]);
+  });
+
+  test("lists a bookmark with two places once", () => {
+    expect(ids([point("a", 50), point("a", 50.5)], view)).toEqual(["a"]);
+  });
+
+  test("handles a view across the date line", () => {
+    const fiji = { ...point("fiji", -17), lng: -179 };
+    expect(
+      ids([fiji], { south: -20, west: 170, north: -10, east: 190 }),
+    ).toEqual(["fiji"]);
   });
 });

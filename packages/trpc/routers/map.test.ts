@@ -126,6 +126,24 @@ describe("map routes", () => {
     expect((await api.map.get()).points).toHaveLength(0);
   });
 
+  test<CustomTestContext>("places a bookmark without place tags by hand", async ({
+    apiCallers,
+  }) => {
+    const api = apiCallers[0];
+    const id = await add(api, URL_A, "Wanderung");
+    expect((await api.map.get()).points).toHaveLength(0);
+
+    await api.map.setOverride({
+      bookmarkId: id,
+      point: { lat: 3, lng: 4 },
+      hidden: false,
+    });
+    expect((await api.map.get()).points).toMatchObject([
+      { bookmarkId: id, source: "override", lat: 3, lng: 4 },
+    ]);
+    expect((await apiCallers[1].map.get()).points).toHaveLength(0);
+  });
+
   test<CustomTestContext>("keeps users apart", async ({ apiCallers }) => {
     const id = await add(apiCallers[0], URL_A, "Ort: Eich");
     expect((await apiCallers[1].map.get()).points).toHaveLength(0);

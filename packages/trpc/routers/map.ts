@@ -76,7 +76,12 @@ export const mapAppRouter = router({
       const unplaced: z.infer<typeof zEntry>[] = [];
       const hidden: z.infer<typeof zEntry>[] = [];
 
-      for (const bookmark of await listPlacedBookmarks(ctx.db, ctx.user.id)) {
+      const listed = await listPlacedBookmarks(
+        ctx.db,
+        ctx.user.id,
+        store.listOverrideIds(ctx.user.id),
+      );
+      for (const bookmark of listed) {
         const entry = {
           bookmarkId: bookmark.id,
           title: bookmark.title || bookmark.url || "Ohne Titel",

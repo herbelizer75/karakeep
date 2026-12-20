@@ -8,17 +8,8 @@ import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster/dist/MarkerCluster.css";
 import "leaflet.markercluster/dist/MarkerCluster.Default.css";
 
-import type { PointGroup } from "./group";
-
-const icon = (count: number, moving: boolean) =>
-  L.divIcon({
-    className: "",
-    iconSize: [28, 28],
-    iconAnchor: [14, 14],
-    html: `<div style="width:28px;height:28px;border-radius:50%;background:${
-      moving ? "#ea580c" : "#2563eb"
-    };color:#fff;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-size:12px">${count}</div>`,
-  });
+import type { PointGroup, ViewBounds } from "./group";
+import { addTiles, pin } from "./pin";
 
 export default function MapCanvas({
   groups,
@@ -26,12 +17,14 @@ export default function MapCanvas({
   center,
   onSelect,
   onMoved,
+  onView,
 }: {
   groups: PointGroup[];
   movingKey: string | null;
   center: [number, number] | null;
   onSelect: (key: string) => void;
   onMoved: (group: PointGroup, lat: number, lng: number) => void;
+  onView: (bounds: ViewBounds) => void;
 }) {
   const element = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map>(null);
@@ -40,20 +33,30 @@ export default function MapCanvas({
 
   useEffect(() => {
     const created = L.map(element.current!).setView([50.1, 8.2], 7);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      referrerPolicy: "strict-origin-when-cross-origin",
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende',
-    }).addTo(created);
+    addTiles(created);
     layer.current = L.markerClusterGroup().addTo(created);
+    const report = () => {
+      const bounds = created.getBounds();
+      onView({
+        south: bounds.getSouth(),
+        west: bounds.getWest(),
+        north: bounds.getNorth(),
+        east: bounds.getEast(),
+      });
+    };
+    created.on("moveend", report);
+    report();
+    // Leaflet only notices window resizes, not the layout changing around it.
+    const resized = new ResizeObserver(() => created.invalidateSize());
+    resized.observe(element.current!);
     map.current = created;
     return () => {
+      resized.disconnect();
       created.remove();
       map.current = null;
       fitted.current = false;
     };
-  }, []);
+  }, [onView]);
 
   useEffect(() => {
     if (!map.current || !layer.current) {
@@ -63,7 +66,7 @@ export default function MapCanvas({
     for (const group of groups) {
       const moving = group.key === movingKey;
       const marker = L.marker([group.lat, group.lng], {
-        icon: icon(group.points.length, moving),
+        icon: pin(String(group.points.length), moving),
         draggable: moving,
         title: group.points.map((p) => p.title).join("\n"),
       });
@@ -92,7 +95,7 @@ export default function MapCanvas({
   return (
     <div
       ref={element}
-      className="isolate h-[65vh] min-h-80 w-full rounded-md border"
+      className="isolate h-[65vh] min-h-80 w-full rounded-md border lg:h-[calc(100dvh-14rem)]"
     />
   );
 }

@@ -1815,6 +1815,14 @@
     "try_again": "Erneut versuchen"
   },
   "map": {
+    "position": "Position auf der Karte",
+    "set_position": "Position festlegen",
+    "position_hint": "Ziehe den Punkt oder klicke in die Karte. Die Position wird sofort gespeichert.",
+    "is_hidden": "Auf der Karte ausgeblendet.",
+    "in_view": "Im Ausschnitt",
+    "at_place": "An diesem Ort",
+    "show_all": "Ganzen Ausschnitt zeigen",
+    "nothing_in_view": "In diesem Ausschnitt gibt es keine Orte.",
     "move": "Verschieben",
     "cancel_move": "Abbrechen",
     "move_hint": "Ziehe den orangen Punkt an die richtige Stelle.",

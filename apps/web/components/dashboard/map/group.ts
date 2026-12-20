@@ -31,3 +31,33 @@ export function groupPoints(
   }
   return [...groups.values()];
 }
+
+export interface ViewBounds {
+  south: number;
+  west: number;
+  north: number;
+  east: number;
+}
+
+/** The bookmarks visible on the map, the ones nearest to its centre first. */
+export function pointsInView(
+  groups: PointGroup[],
+  { south, west, north, east }: ViewBounds,
+): MapPoint[] {
+  const width = east - west;
+  // Degrees east of the western edge; the view may reach across the date line.
+  const offset = (lng: number) => (((lng - west) % 360) + 360) % 360;
+  const distance = (g: PointGroup) =>
+    (g.lat - (south + north) / 2) ** 2 + (offset(g.lng) - width / 2) ** 2;
+
+  const inside = groups
+    .filter(
+      (g) =>
+        g.lat >= south &&
+        g.lat <= north &&
+        (width >= 360 || offset(g.lng) <= width),
+    )
+    .sort((a, b) => distance(a) - distance(b))
+    .flatMap((g) => g.points);
+  return [...new Map(inside.map((p) => [p.bookmarkId, p])).values()];
+}

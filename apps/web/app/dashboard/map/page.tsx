@@ -15,7 +15,9 @@ export default async function MapPage() {
   // oxlint-disable-next-line rules-of-hooks
   const { t } = await useTranslation();
   return (
-    <div className="flex flex-col gap-4">
+    <div data-map-page className="flex flex-col gap-4">
+      {/* The list next to the map needs the width the container would leave empty. */}
+      <style>{".container:has(> [data-map-page]){max-width:none}"}</style>
       <PageHeader title={t("common.map")} />
       <MapView />
     </div>

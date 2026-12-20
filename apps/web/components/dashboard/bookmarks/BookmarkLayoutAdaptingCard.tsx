@@ -2,7 +2,7 @@
 
 import type { BookmarksLayoutTypes } from "@/lib/userLocalSettings/types";
 import type { ReactNode } from "react";
-import { useCallback } from "react";
+import { useCallback, useContext } from "react";
 import Link from "next/link";
 import { ButtonWithTooltip } from "@/components/ui/button";
 import {
@@ -40,6 +40,7 @@ import {
 } from "@karakeep/shared/utils/bookmarkUtils";
 import { switchCase } from "@karakeep/shared/utils/switch";
 
+import { BookmarkLayoutOverride } from "./layoutOverride";
 import BookmarkActionBar, { FavouriteButton } from "./BookmarkActionBar";
 import BookmarkFavicon from "./BookmarkFavicon";
 import BookmarkFormattedCreatedAt from "./BookmarkFormattedCreatedAt";
@@ -549,6 +550,8 @@ function ListView({
       ? bookmark.content.description?.trim()
       : undefined;
   const isTagging = isBookmarkStillTagging(bookmark);
+  // A forced list sits in a narrow column, where tags need their own line.
+  const narrow = useContext(BookmarkLayoutOverride) !== null;
   const img = image("list", cn("size-full rounded-md", imgFitClass));
 
   return (
@@ -593,7 +596,8 @@ function ListView({
           {showTags && (
             <div
               className={cn(
-                "flex max-h-[3.25rem] shrink-0 flex-wrap gap-1 overflow-hidden sm:hidden",
+                "flex max-h-[3.25rem] shrink-0 flex-wrap gap-1 overflow-hidden",
+                !narrow && "sm:hidden",
                 CARD_TAG_ROW_CLASS,
               )}
             >
@@ -604,7 +608,7 @@ function ListView({
         <BottomRow
           footer={footer}
           tags={
-            showTags && !isTagging && bookmark.tags.length > 0 ? (
+            !narrow && showTags && !isTagging && bookmark.tags.length > 0 ? (
               <TagList bookmark={bookmark} />
             ) : undefined
           }
@@ -834,7 +838,8 @@ function CompactView({
 }
 
 export function BookmarkLayoutAdaptingCard(props: Props) {
-  const layout = useBookmarkLayout();
+  const userLayout = useBookmarkLayout();
+  const layout = useContext(BookmarkLayoutOverride) ?? userLayout;
 
   return bookmarkLayoutSwitch(layout, {
     masonry: <GridView layout={layout} {...props} />,

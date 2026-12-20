@@ -13,10 +13,14 @@ export interface PlacedBookmark {
   tags: { id: string; name: string }[];
 }
 
-/** Bookmarks carrying at least one "Ort:" or "Region:" tag, with all their tags. */
+/**
+ * Bookmarks carrying at least one "Ort:" or "Region:" tag, plus those in
+ * alsoIds, with all their tags.
+ */
 export async function listPlacedBookmarks(
   db: DB,
   userId?: string,
+  alsoIds: string[] = [],
 ): Promise<PlacedBookmark[]> {
   const placed = db
     .select({ id: tagsOnBookmarks.bookmarkId })
@@ -36,7 +40,7 @@ export async function listPlacedBookmarks(
     where: (b, { inArray }) =>
       and(
         userId ? eq(bookmarks.userId, userId) : undefined,
-        inArray(b.id, placed),
+        or(inArray(b.id, placed), inArray(b.id, alsoIds)),
       ),
     columns: { id: true, userId: true, title: true },
     with: {

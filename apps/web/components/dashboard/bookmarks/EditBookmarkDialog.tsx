@@ -47,6 +47,7 @@ import {
 } from "@karakeep/shared/types/bookmarks";
 import { getBookmarkTitle } from "@karakeep/shared/utils/bookmarkUtils";
 
+import PositionField from "../map/PositionField";
 import { BookmarkTagsEditor } from "./BookmarkTagsEditor";
 
 const formSchema = zUpdateBookmarksRequestSchema.extend({
@@ -226,6 +227,8 @@ export function EditBookmarkDialog({
                 </FormControl>
                 <FormMessage />
               </FormItem>
+
+              <PositionField bookmarkId={bookmark.id} />
 
               {
                 <FormField

@@ -1815,6 +1815,14 @@
     "try_again": "Try again"
   },
   "map": {
+    "position": "Position on the map",
+    "set_position": "Set a position",
+    "position_hint": "Drag the marker or click on the map. The position is saved at once.",
+    "is_hidden": "Hidden on the map.",
+    "in_view": "In view",
+    "at_place": "At this place",
+    "show_all": "Show all in view",
+    "nothing_in_view": "No places in this part of the map.",
     "move": "Move",
     "cancel_move": "Cancel move",
     "move_hint": "Drag the orange marker to its new position.",
