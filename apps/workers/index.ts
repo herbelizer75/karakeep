@@ -109,7 +109,7 @@ async function buildImportWorker() {
   return new ImportWorker();
 }
 
-type WorkerName = keyof typeof workerBuilders | "import";
+type WorkerName = keyof typeof workerBuilders | "import" | "map";
 const enabledWorkers = new Set(serverConfig.workers.enabledWorkers);
 const disabledWorkers = new Set(serverConfig.workers.disabledWorkers);
 
@@ -201,6 +201,13 @@ async function main() {
     importWorkerPromise = importWorker.start();
   }
 
+  // Coordinates for the map page
+  let stopMapWorker: (() => void) | undefined;
+  if (isWorkerEnabled("map")) {
+    const { startMapWorker } = await import("./workers/mapWorker");
+    stopMapWorker = startMapWorker();
+  }
+
   let exitCode = 0;
   await Promise.race([
     Promise.all([
@@ -227,6 +234,7 @@ async function main() {
   if (importWorker) {
     importWorker.stop();
   }
+  stopMapWorker?.();
   for (const { worker } of workers) {
     worker.stop();
   }
