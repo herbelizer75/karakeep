@@ -83,4 +83,14 @@ describe("extractCoordinates", () => {
       ),
     ).toBeNull();
   });
+
+  test.each([
+    ["unclosed meta tags", "<meta ".repeat(100_000)],
+    ["unclosed scripts", '<script type="application/ld+json">'.repeat(30_000)],
+    ["unclosed geocoordinates", '"geocoordinates":{'.repeat(50_000)],
+  ])("stays fast on %s", (_name, html) => {
+    const start = Date.now();
+    expect(extractCoordinates(html)).toBeNull();
+    expect(Date.now() - start).toBeLessThan(2000);
+  });
 });

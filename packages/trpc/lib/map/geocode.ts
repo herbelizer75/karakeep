@@ -1,5 +1,6 @@
 import type { LatLng } from "./extract";
 import type { MapStore } from "./store";
+import { toLatLng } from "./extract";
 
 const SEARCH_URL =
   "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=";
@@ -38,13 +39,14 @@ export function createGeocoder(
         throw new Error(`HTTP ${response.status}`);
       }
       results = (await response.json()) as { lat: string; lon: string }[];
+      if (!Array.isArray(results)) {
+        throw new Error("unexpected response");
+      }
     } catch (error) {
       throw new GeocoderUnavailable(`Nominatim: ${String(error)}`);
     }
 
-    return results[0]
-      ? { lat: Number(results[0].lat), lng: Number(results[0].lon) }
-      : null;
+    return results[0] ? toLatLng(results[0].lat, results[0].lon) : null;
   };
 
   /**

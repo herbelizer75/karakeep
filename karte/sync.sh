@@ -9,6 +9,7 @@ old="$(cat karte/base-tag)"
 lock_cmd="${LOCK_CMD:-pnpm install --lockfile-only}"
 
 [ "$new" = "$old" ] && exit 0
+git rev-parse --verify --quiet "$new^{commit}" >/dev/null || { echo "Unknown release: $new"; exit 1; }
 
 if ! git rebase --onto "$new" "$old" >/dev/null 2>&1; then
     while [ -d "$(git rev-parse --git-path rebase-merge)" ]; do
@@ -27,5 +28,7 @@ if ! git rebase --onto "$new" "$old" >/dev/null 2>&1; then
     done
 fi
 
+# A rebase that refused to start must not be recorded as done.
+git merge-base --is-ancestor "$new" HEAD || { echo "Could not move to $new"; exit 1; }
 echo "$new" >karte/base-tag
 git commit -qam "chore(karte): move to $new"

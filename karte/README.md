@@ -9,7 +9,9 @@ Dieser Fork ergaenzt Karakeep um den Menuepunkt "Karte" (`/dashboard/map`). Er z
 
 ## Updates
 Der Workflow "Karte release" prueft taeglich auf neue Releases, baut `ghcr.io/herbelizer75/karakeep-karte:<tag>`
-und legt bei Fehlern ein Issue an. Ausgerollt wird von Hand.
+(zusaetzlich `<tag>-<commit>`)
+und legt bei Fehlern ein Issue an. Ausgerollt wird von Hand. Unter "Run workflow" erzwingt `force` einen Neubau.
+Ein verschobener oder ausgeblendeter Punkt gilt je Lesezeichen, also fuer alle seine Orte.
 
 Konflikt selbst loesen: `git fetch upstream --tags`, dann `git rebase --onto <neu> $(cat karte/base-tag)`,
 `karte/base-tag` anpassen, pushen.

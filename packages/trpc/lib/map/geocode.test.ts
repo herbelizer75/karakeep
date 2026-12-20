@@ -47,6 +47,7 @@ describe("geocoder", () => {
     ["429", async () => new Response("", { status: 429 })],
     ["network error", async () => Promise.reject(new Error("offline"))],
     ["garbage", async () => new Response("<html>")],
+    ["error object", async () => new Response('{"error":"x"}')],
   ])("stores nothing on %s", async (_name, response) => {
     fetch.mockImplementation(response);
     await expect(geocode("x")).rejects.toThrow(GeocoderUnavailable);

@@ -24,7 +24,7 @@ export function parsePlaceTags(names: string[]): {
   return { orte, region };
 }
 
-function toLatLng(lat: unknown, lng: unknown): LatLng | null {
+export function toLatLng(lat: unknown, lng: unknown): LatLng | null {
   const point = {
     lat: parseFloat(String(lat)),
     lng: parseFloat(String(lng)),
@@ -57,7 +57,7 @@ function findGeo(node: unknown, depth = 0): LatLng | null {
 }
 
 function metaContent(html: string, key: string): string | null {
-  for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
+  for (const [tag] of html.matchAll(/<meta\b[^<>]{0,2000}>/gi)) {
     const name = /\b(?:name|property)\s*=\s*["']([^"']*)["']/i.exec(tag)?.[1];
     if (name?.toLowerCase() === key) {
       return /\bcontent\s*=\s*["']([^"']*)["']/i.exec(tag)?.[1] ?? null;
@@ -66,11 +66,29 @@ function metaContent(html: string, key: string): string | null {
   return null;
 }
 
+// Page content is untrusted: all scanning has to stay linear on 2 MB of junk.
+function* jsonLdBodies(html: string): Generator<string> {
+  const lower = html.toLowerCase();
+  const opener = /<script\b[^<>]{0,500}>/g;
+  while (opener.exec(lower)) {
+    const start = opener.lastIndex;
+    const end = lower.indexOf("</script>", start);
+    if (end < 0) {
+      return;
+    }
+    if (
+      /type\s*=\s*["']application\/ld\+json["']/.test(
+        lower.slice(lower.lastIndexOf("<script", start - 1), start),
+      )
+    ) {
+      yield html.slice(start, end);
+    }
+    opener.lastIndex = end;
+  }
+}
+
 export function extractCoordinates(html: string): LatLng | null {
-  const scripts = html.matchAll(
-    /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
-  );
-  for (const [, body] of scripts) {
+  for (const body of jsonLdBodies(html)) {
     try {
       const found = findGeo(JSON.parse(body));
       if (found) {
@@ -99,7 +117,7 @@ export function extractCoordinates(html: string): LatLng | null {
 
 /** Formats used by hiking portals that skip the standard markup. */
 function fromPageData(html: string): LatLng | null {
-  const geo = /"geocoordinates"\s*:\s*\{([^{}]*)\}/i.exec(html)?.[1];
+  const geo = /"geocoordinates"\s*:\s*\{([^{}]{0,500})\}/i.exec(html)?.[1];
   if (geo) {
     const found = toLatLng(
       /"latitude"\s*:\s*"?(-?[\d.]+)/i.exec(geo)?.[1],

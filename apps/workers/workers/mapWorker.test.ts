@@ -5,7 +5,12 @@ import { placeQueries } from "@karakeep/trpc/lib/map/bookmarks";
 import { GeocoderUnavailable } from "@karakeep/trpc/lib/map/geocode";
 import { openMapStore } from "@karakeep/trpc/lib/map/store";
 
-import { fetchHtml, syncMap } from "./mapWorker";
+vi.mock("@karakeep/trpc/lib/map/store", async (original) => ({
+  ...(await original<typeof import("@karakeep/trpc/lib/map/store")>()),
+  mapStorePath: () => "/does/not/exist/karte.db",
+}));
+
+import { fetchHtml, startMapWorker, syncMap } from "./mapWorker";
 
 const bookmark = (
   id: string,
@@ -92,5 +97,11 @@ describe("syncMap", () => {
 describe("fetchHtml", () => {
   test("refuses internal addresses", async () => {
     expect(await fetchHtml("http://127.0.0.1/")).toBeNull();
+  });
+});
+
+describe("startMapWorker", () => {
+  test("does not take down the other workers without its file", () => {
+    expect(() => startMapWorker()()).not.toThrow();
   });
 });

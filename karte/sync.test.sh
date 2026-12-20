@@ -30,4 +30,10 @@ code=0; bash "$SYNC" v2 >/dev/null 2>&1 || code=$?
 [ "$(git rev-parse HEAD)" = "$before" ] && [ "$(cat karte/base-tag)" = v1 ] || fail "branch changed"
 [ "$(git branch --show-current)" = karte ] || fail "rebase left open"
 
+# unknown release: fails and changes nothing
+setup && echo two >app.txt && release
+before=$(git rev-parse HEAD)
+bash "$SYNC" v9 >/dev/null 2>&1 && fail "unknown release accepted"
+[ "$(git rev-parse HEAD)" = "$before" ] && [ "$(cat karte/base-tag)" = v1 ] || fail "branch changed on unknown release"
+
 echo "sync.test.sh: ok"

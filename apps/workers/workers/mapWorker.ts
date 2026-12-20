@@ -1,3 +1,5 @@
+import type { Readable } from "node:stream";
+
 import { fetchWithProxy, validateUrl } from "../network";
 
 import { db } from "@karakeep/db";
@@ -31,13 +33,16 @@ export async function fetchHtml(url: string): Promise<string | null> {
   const response = await fetchWithProxy(url, {
     signal: AbortSignal.timeout(10_000),
   });
+  const discard = () => (response.body as Readable | null)?.destroy();
   if (response.status === 429 || response.status >= 500) {
+    discard();
     throw new Error(`HTTP ${response.status}`);
   }
   if (
     !response.ok ||
     !response.headers.get("content-type")?.includes("text/html")
   ) {
+    discard();
     return null;
   }
 
@@ -97,7 +102,14 @@ export async function syncMap(deps: {
 
 /** Runs a sync shortly after start and then every 15 minutes, never overlapping. */
 export function startMapWorker(): () => void {
-  const store = openMapStore(mapStorePath());
+  let store: MapStore;
+  try {
+    store = openMapStore(mapStorePath());
+  } catch (error) {
+    // Only the map stays empty; all other workers have to keep running.
+    logger.error(`[map] Cannot open the map store, sync disabled: ${error}`);
+    return () => undefined;
+  }
   const geocode = createGeocoder(store, {
     fetch,
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
