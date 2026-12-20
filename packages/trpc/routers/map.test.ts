@@ -157,6 +157,25 @@ describe("map routes", () => {
     expect((await apiCallers[0].map.get()).points).toHaveLength(1);
   });
 
+  test<CustomTestContext>("searches places and rejects short queries", async ({
+    apiCallers,
+  }) => {
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => [{ lat: "50.3", lon: "7.1", display_name: "Monreal" }],
+    } as Response);
+    try {
+      expect(
+        await apiCallers[0].map.searchPlaces({ query: "Monreal" }),
+      ).toEqual([{ name: "Monreal", lat: 50.3, lng: 7.1 }]);
+      await expect(
+        apiCallers[0].map.searchPlaces({ query: " a " }),
+      ).rejects.toThrow();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   test<CustomTestContext>("rejects API keys", async ({ db }) => {
     const api = getApiCaller(db, "u", undefined, "user", {
       type: "apiKey",

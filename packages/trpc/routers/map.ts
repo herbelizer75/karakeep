@@ -8,10 +8,18 @@ import type { PlacedBookmark } from "../lib/map/bookmarks";
 import type { MapStore } from "../lib/map/store";
 import { router, sessionProcedure } from "../index";
 import { listPlacedBookmarks, placeQueries } from "../lib/map/bookmarks";
+import { GeocoderUnavailable } from "../lib/map/geocode";
+import { createPlaceSearch } from "../lib/map/search";
 import { mapStorePath, openMapStore } from "../lib/map/store";
 
 let openStore: MapStore | undefined;
 const getStore = () => (openStore ??= openMapStore(mapStorePath()));
+
+const searchPlaces = createPlaceSearch({
+  fetch: (...args) => fetch(...args),
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  now: () => Date.now(),
+});
 
 const zPoint = z.object({
   lat: z.number().min(-90).max(90),
@@ -104,6 +112,25 @@ export const mapAppRouter = router({
         }
       }
       return { points, unplaced, hidden };
+    }),
+
+  searchPlaces: sessionProcedure
+    .input(z.object({ query: z.string().trim().min(2).max(200) }))
+    .output(
+      z.array(z.object({ name: z.string(), lat: z.number(), lng: z.number() })),
+    )
+    .query(async ({ input }) => {
+      try {
+        return await searchPlaces(input.query);
+      } catch (error) {
+        if (error instanceof GeocoderUnavailable) {
+          throw new TRPCError({
+            code: "SERVICE_UNAVAILABLE",
+            message: "Place search is unavailable",
+          });
+        }
+        throw error;
+      }
     }),
 
   setOverride: sessionProcedure

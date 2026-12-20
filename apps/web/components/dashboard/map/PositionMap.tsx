@@ -66,6 +66,12 @@ export default function PositionMap({
         maxZoom: 12,
       });
       framed.current = true;
+    } else if (
+      points.length > 0 &&
+      !map.current.getBounds().contains([points[0].lat, points[0].lng])
+    ) {
+      // A place picked from the search lies outside the current view.
+      map.current.setView([points[0].lat, points[0].lng], 11);
     }
   }, [points]);
 

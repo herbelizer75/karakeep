@@ -1817,6 +1817,10 @@
   "map": {
     "position": "Position on the map",
     "set_position": "Set a position",
+    "search_place": "Search for a place",
+    "search_button": "Search",
+    "search_none": "Nothing found.",
+    "search_failed": "The place search is not available right now.",
     "position_hint": "Drag the marker or click on the map. The position is saved at once.",
     "is_hidden": "Hidden on the map.",
     "in_view": "In view",
