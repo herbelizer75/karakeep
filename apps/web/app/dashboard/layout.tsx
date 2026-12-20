@@ -15,6 +15,7 @@ import {
   ClipboardList,
   Highlighter,
   Home,
+  Map as MapIcon,
   Search,
   Sparkles,
   Tag,
@@ -83,6 +84,11 @@ export default async function Dashboard({
         name: t("common.highlights"),
         icon: <Highlighter size={18} />,
         path: "/dashboard/highlights",
+      },
+      {
+        name: t("common.map"),
+        icon: <MapIcon size={18} />,
+        path: "/dashboard/map",
       },
       {
         name: t("common.archive"),

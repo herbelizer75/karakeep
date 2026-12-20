@@ -52,7 +52,8 @@
     "pdf": "Gespeichertes PDF",
     "default": "Standard",
     "id": "ID",
-    "last_used": "Zuletzt verwendet"
+    "last_used": "Zuletzt verwendet",
+    "map": "Karte"
   },
   "form_errors": {
     "required": "Dieses Feld ist erforderlich",
@@ -1812,5 +1813,21 @@
     "go_back": "Zurück",
     "go_home": "Zur Startseite",
     "try_again": "Erneut versuchen"
+  },
+  "map": {
+    "move": "Verschieben",
+    "cancel_move": "Abbrechen",
+    "move_hint": "Ziehe den orangen Punkt an die richtige Stelle.",
+    "hide": "Ausblenden",
+    "reset": "Zurücksetzen",
+    "approximate": "ungenau",
+    "open_page": "Seite öffnen",
+    "filter": "Nach Tag filtern",
+    "all_tags": "Alle Tags",
+    "near_me": "In meiner Nähe",
+    "location_denied": "Standort nicht verfügbar.",
+    "empty": "Noch keine Orte. Neue Orte werden alle 15 Minuten gesucht.",
+    "unplaced": "Ohne Ort",
+    "hidden": "Ausgeblendet"
   }
 }

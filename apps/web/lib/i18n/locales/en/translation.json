@@ -52,7 +52,8 @@
     "delete_named": "Delete {{name}}?",
     "optional_field": "{{label}} (optional)",
     "show_password": "Show password",
-    "hide_password": "Hide password"
+    "hide_password": "Hide password",
+    "map": "Map"
   },
   "form_errors": {
     "required": "This field is required",
@@ -1812,5 +1813,21 @@
     "go_back": "Go back",
     "go_home": "Go home",
     "try_again": "Try again"
+  },
+  "map": {
+    "move": "Move",
+    "cancel_move": "Cancel move",
+    "move_hint": "Drag the orange marker to its new position.",
+    "hide": "Hide",
+    "reset": "Reset",
+    "approximate": "approximate",
+    "open_page": "Open page",
+    "filter": "Filter by tag",
+    "all_tags": "All tags",
+    "near_me": "Near me",
+    "location_denied": "Location not available.",
+    "empty": "No places yet. New places are looked up every 15 minutes.",
+    "unplaced": "Without a place",
+    "hidden": "Hidden"
   }
 }
