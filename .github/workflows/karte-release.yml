@@ -1,0 +1,125 @@
+name: Karte release
+# Follows Karakeep releases and builds the image with the map page.
+# Needs the secret KARTE_SYNC_TOKEN (this repo: Contents and Workflows write),
+# because the default token may not push changed workflow files.
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+concurrency: karte-release
+
+permissions:
+  contents: read
+  packages: write
+  issues: write
+
+env:
+  IMAGE: ghcr.io/herbelizer75/karakeep-karte
+  HUSKY: "0"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4.3.1
+        with:
+          ref: karte
+          fetch-depth: 0
+          token: ${{ secrets.KARTE_SYNC_TOKEN }}
+
+      - uses: docker/login-action@v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Find the latest release
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api 'repos/karakeep-app/karakeep/releases?per_page=30' \
+            --jq '[.[] | select((.prerelease or .draft) | not) | .tag_name | select(test("^v[0-9]+[.][0-9]+[.][0-9]+$"))][0]')
+          test -n "$latest" && test "$latest" != null
+          echo "latest=$latest" >>"$GITHUB_OUTPUT"
+          echo "start=$(git rev-parse HEAD)" >>"$GITHUB_OUTPUT"
+          if [ "$latest" = "$(cat karte/base-tag)" ] && docker manifest inspect "$IMAGE:$latest" >/dev/null 2>&1; then
+            echo "build=false" >>"$GITHUB_OUTPUT"
+          else
+            echo "build=true" >>"$GITHUB_OUTPUT"
+          fi
+
+      - uses: pnpm/action-setup@v4
+        if: steps.find.outputs.build == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.find.outputs.build == 'true'
+        with:
+          node-version-file: .nvmrc
+
+      - name: Move the map onto the release
+        if: steps.find.outputs.build == 'true'
+        env:
+          LATEST: ${{ steps.find.outputs.latest }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --tags https://github.com/karakeep-app/karakeep.git
+          cp karte/sync.sh "$RUNNER_TEMP/sync.sh"
+          bash "$RUNNER_TEMP/sync.sh" "$LATEST"
+
+      - name: Check
+        if: steps.find.outputs.build == 'true'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm typecheck
+          pnpm lint
+          bash karte/sync.test.sh
+          pnpm turbo test --filter=@karakeep/shared --filter=@karakeep/trpc \
+            --filter=@karakeep/workers --filter=@karakeep/web -- --run
+
+      - uses: docker/setup-buildx-action@v3.12.0
+        if: steps.find.outputs.build == 'true'
+
+      - name: Version without the v
+        id: version
+        env:
+          LATEST: ${{ steps.find.outputs.latest }}
+        run: echo "number=${LATEST#v}" >>"$GITHUB_OUTPUT"
+
+      - uses: docker/build-push-action@v6
+        if: steps.find.outputs.build == 'true'
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: aio
+          platforms: linux/amd64
+          push: true
+          build-args: SERVER_VERSION=${{ steps.version.outputs.number }}
+          tags: ${{ env.IMAGE }}:${{ steps.find.outputs.latest }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Only after a successful build: a failed update leaves the branch as it was.
+      - name: Update the branch
+        if: steps.find.outputs.build == 'true'
+        env:
+          START: ${{ steps.find.outputs.start }}
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$START" ]; then
+            git push --force-with-lease=karte:"$START" origin HEAD:karte
+          fi
+
+      - name: Report a failed update
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ steps.find.outputs.latest }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Karte: Update auf ${LATEST:-neues Release} fehlgeschlagen"
+          if [ -z "$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[].number')" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" \
+              --body "Es wurde kein neues Abbild veroeffentlicht, das laufende Karakeep ist unveraendert. Lauf: $RUN_URL"
+          fi
