@@ -33,7 +33,7 @@ export default function PlacePanel({
           <Link
             key={id}
             href={`/dashboard/tags/${id}`}
-            className="rounded-full bg-muted px-3 py-1 text-sm hover:underline"
+            className="rounded-full border bg-background px-3 py-1 text-sm hover:underline"
           >
             {name}
           </Link>
