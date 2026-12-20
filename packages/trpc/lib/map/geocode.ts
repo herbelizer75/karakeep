@@ -18,15 +18,7 @@ export function createGeocoder(
 ): (query: string) => Promise<LatLng | null> {
   let lastRequest = 0;
 
-  return async (query) => {
-    const cached = store.getPlace(query);
-    if (
-      cached &&
-      (cached.point || deps.now() - cached.checkedAt < RETRY_MISS_MS)
-    ) {
-      return cached.point;
-    }
-
+  const search = async (query: string, extra = ""): Promise<LatLng | null> => {
     const wait = lastRequest + MIN_INTERVAL_MS - deps.now();
     if (wait > 0) {
       await deps.sleep(wait);
@@ -36,7 +28,7 @@ export function createGeocoder(
     let results: { lat: string; lon: string }[];
     try {
       const response = await deps.fetch(
-        SEARCH_URL + encodeURIComponent(query),
+        SEARCH_URL + encodeURIComponent(query) + extra,
         {
           headers: { "User-Agent": "karakeep-karte/1.0" },
           signal: AbortSignal.timeout(10_000),
@@ -50,10 +42,44 @@ export function createGeocoder(
       throw new GeocoderUnavailable(`Nominatim: ${String(error)}`);
     }
 
-    const point = results[0]
+    return results[0]
       ? { lat: Number(results[0].lat), lng: Number(results[0].lon) }
       : null;
+  };
+
+  /**
+   * "Place @ Region" looks for the place around the region only: region names
+   * such as "Eifel" are no administrative areas Nominatim could filter by.
+   */
+  const lookup = async (query: string): Promise<LatLng | null> => {
+    const cached = store.getPlace(query);
+    if (
+      cached &&
+      (cached.point || deps.now() - cached.checkedAt < RETRY_MISS_MS)
+    ) {
+      return cached.point;
+    }
+
+    const [place, region] = query.split(" @ ");
+    let point: LatLng | null = null;
+    if (!region) {
+      point = await search(query);
+    } else {
+      const center = await lookup(region);
+      if (center) {
+        const box = [
+          center.lng - 1.5,
+          center.lat + 1,
+          center.lng + 1.5,
+          center.lat - 1,
+        ].map((n) => Number(n.toFixed(4)));
+        point = await search(place, `&viewbox=${box.join(",")}&bounded=1`);
+      }
+    }
+
     store.putPlace(query, point);
     return point;
   };
+
+  return lookup;
 }

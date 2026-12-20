@@ -63,5 +63,5 @@ export function placeQueries(tags: string[]): string[][] {
   if (orte.length === 0) {
     return region ? [[region]] : [];
   }
-  return orte.map((ort) => (region ? [`${ort}, ${region}`, ort] : [ort]));
+  return orte.map((ort) => (region ? [`${ort} @ ${region}`, ort] : [ort]));
 }

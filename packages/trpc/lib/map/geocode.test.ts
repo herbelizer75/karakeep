@@ -53,6 +53,22 @@ describe("geocoder", () => {
     expect(store.getPlace("x")).toBeUndefined();
   });
 
+  test("searches around the region for 'place @ region'", async () => {
+    fetch.mockImplementation(async () => hit());
+    await geocode("Monreal @ Eifel");
+    const urls = fetch.mock.calls.map((c) => String(c[0]));
+    expect(urls[0]).toContain("q=Eifel");
+    expect(urls[1]).toContain("q=Monreal");
+    expect(urls[1]).toContain("viewbox=5.6,51.3,8.6,49.3&bounded=1");
+    expect(store.getPlace("Monreal @ Eifel")?.point).not.toBeNull();
+  });
+
+  test("finds nothing around an unknown region", async () => {
+    fetch.mockImplementation(async () => miss());
+    expect(await geocode("Monreal @ Nirgendwo")).toBeNull();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   test("keeps 1100 ms between requests", async () => {
     fetch.mockImplementation(async () => hit());
     await geocode("a");

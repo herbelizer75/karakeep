@@ -25,7 +25,7 @@ const geoPage =
 describe("placeQueries", () => {
   test("tries the region hint first", () => {
     expect(placeQueries(["Ort: Monreal", "Region: Eifel"])).toEqual([
-      ["Monreal, Eifel", "Monreal"],
+      ["Monreal @ Eifel", "Monreal"],
     ]);
   });
 
@@ -74,10 +74,10 @@ describe("syncMap", () => {
 
   test("asks without the region only after a miss", async () => {
     await run([bookmark("a", null, "Ort: X", "Region: R")]);
-    expect(geocode.mock.calls).toEqual([["X, R"]]);
+    expect(geocode.mock.calls).toEqual([["X @ R"]]);
     geocode.mockClear().mockResolvedValueOnce(null);
     await run([bookmark("a", null, "Ort: X", "Region: R")]);
-    expect(geocode.mock.calls).toEqual([["X, R"], ["X"]]);
+    expect(geocode.mock.calls).toEqual([["X @ R"], ["X"]]);
   });
 
   test("ends quietly when the geocoder is unavailable", async () => {

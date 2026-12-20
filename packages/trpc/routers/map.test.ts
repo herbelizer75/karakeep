@@ -38,7 +38,7 @@ async function add(api: APICallerType, url: string, ...tags: string[]) {
 }
 
 describe("map routes", () => {
-  store.putPlace("Monreal, Eifel", { lat: 50.3, lng: 7.15 });
+  store.putPlace("Monreal @ Eifel", { lat: 50.3, lng: 7.15 });
   store.putPlace("Eich", { lat: 49.75, lng: 8.4 });
   store.putPlace("Eifel", { lat: 50.2, lng: 6.8 });
 
@@ -86,7 +86,7 @@ describe("map routes", () => {
     const api = apiCallers[0];
     await add(api, URL_A, "Ort: Monreal", "Ort: Eich", "Region: Eifel");
     await add(api, "https://b.example/", "Ort: Nirgendwo");
-    store.putPlace("Eich, Eifel", null);
+    store.putPlace("Eich @ Eifel", null);
     const { points, unplaced } = await api.map.get();
     expect(points).toHaveLength(2);
     expect(unplaced.map((u) => u.title)).toEqual(["https://b.example/"]);
