@@ -89,8 +89,36 @@ export function extractCoordinates(html: string): LatLng | null {
     }
   }
 
-  return toLatLng(
-    metaContent(html, "place:location:latitude"),
-    metaContent(html, "place:location:longitude"),
+  return (
+    toLatLng(
+      metaContent(html, "place:location:latitude"),
+      metaContent(html, "place:location:longitude"),
+    ) ?? fromPageData(html)
   );
+}
+
+/** Formats used by hiking portals that skip the standard markup. */
+function fromPageData(html: string): LatLng | null {
+  const geo = /"geocoordinates"\s*:\s*\{([^{}]*)\}/i.exec(html)?.[1];
+  if (geo) {
+    const found = toLatLng(
+      /"latitude"\s*:\s*"?(-?[\d.]+)/i.exec(geo)?.[1],
+      /"longitude"\s*:\s*"?(-?[\d.]+)/i.exec(geo)?.[1],
+    );
+    if (found) {
+      return found;
+    }
+  }
+
+  // Route as [lng, lat] pairs: the first one is the start.
+  const route = /data-coordinates="\[\[(-?[\d.]+),(-?[\d.]+)/i.exec(html);
+  if (route) {
+    const found = toLatLng(route[2], route[1]);
+    if (found) {
+      return found;
+    }
+  }
+
+  const directions = /[?&;]daddr=(-?\d+\.\d+)(?:%2C|,)(-?\d+\.\d+)/i.exec(html);
+  return directions ? toLatLng(directions[1], directions[2]) : null;
 }

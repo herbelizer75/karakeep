@@ -53,4 +53,34 @@ describe("extractCoordinates", () => {
   ])("ignores %s", (_name, html) => {
     expect(extractCoordinates(html)).toBeNull();
   });
+
+  test("takes the start of an embedded route (lng,lat)", () => {
+    expect(
+      extractCoordinates('<div data-coordinates="[[7.15,50.29],[7.2,50.3]]">'),
+    ).toEqual(expected);
+  });
+
+  test("reads a geocoordinates object in embedded data", () => {
+    expect(
+      extractCoordinates(
+        '{"geocoordinates":{"longitude":7.15,"latitude":50.29},"x":1}',
+      ),
+    ).toEqual(expected);
+  });
+
+  test("reads a directions link", () => {
+    expect(
+      extractCoordinates(
+        '<a href="https://maps.google.com/maps?daddr=50.29%2C7.15">',
+      ),
+    ).toEqual(expected);
+  });
+
+  test("ignores coordinates of advertisers", () => {
+    expect(
+      extractCoordinates(
+        '{"businessLocationCoordinates":{"latitude":49.3,"longitude":8.1}}',
+      ),
+    ).toBeNull();
+  });
 });
