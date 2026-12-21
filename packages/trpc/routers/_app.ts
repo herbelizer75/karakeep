@@ -11,6 +11,7 @@ import { importSessionsRouter } from "./importSessions";
 import { invitesAppRouter } from "./invites";
 import { listsAppRouter } from "./lists";
 import { mapAppRouter } from "./map";
+import { similarAppRouter } from "./similar";
 import { promptsAppRouter } from "./prompts";
 import { problemReportsAppRouter } from "./problemReports";
 import { publicBookmarks } from "./publicBookmarks";
@@ -26,6 +27,7 @@ export const appRouter = router({
   users: usersAppRouter,
   lists: listsAppRouter,
   map: mapAppRouter,
+  similar: similarAppRouter,
   tags: tagsAppRouter,
   prompts: promptsAppRouter,
   admin: adminAppRouter,

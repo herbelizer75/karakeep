@@ -144,6 +144,29 @@ describe("map routes", () => {
     expect((await apiCallers[1].map.get()).points).toHaveLength(0);
   });
 
+  test<CustomTestContext>("carries favourite, saved date and lists for filtering", async ({
+    apiCallers,
+  }) => {
+    const api = apiCallers[0];
+    const id = await add(api, URL_A, "Ort: Eich");
+    await add(api, "https://b.example/", "Ort: Eich");
+    const list = await api.lists.create({
+      name: "Eifel",
+      icon: "🏔️",
+      type: "manual",
+    });
+    await api.lists.addToList({ listId: list.id, bookmarkId: id });
+    await api.bookmarks.updateBookmark({ bookmarkId: id, favourited: true });
+
+    const { points, lists } = await api.map.get();
+    const mine = points.find((p) => p.bookmarkId === id)!;
+    const other = points.find((p) => p.bookmarkId !== id)!;
+    expect(mine).toMatchObject({ favourited: true, listIds: [list.id] });
+    expect(mine.savedAt).toBeGreaterThan(0);
+    expect(other).toMatchObject({ favourited: false, listIds: [] });
+    expect(lists).toEqual([{ id: list.id, name: "Eifel" }]);
+  });
+
   test<CustomTestContext>("keeps users apart", async ({ apiCallers }) => {
     const id = await add(apiCallers[0], URL_A, "Ort: Eich");
     expect((await apiCallers[1].map.get()).points).toHaveLength(0);

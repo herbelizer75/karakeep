@@ -22,6 +22,9 @@ const bookmark = (
   title: id,
   url,
   tags: tags.map((name) => ({ id: name, name })),
+  favourited: false,
+  savedAt: 0,
+  lists: [],
 });
 
 const geoPage =

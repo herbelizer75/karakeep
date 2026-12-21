@@ -32,6 +32,9 @@ const zMapPoint = zPoint.extend({
   url: z.string().nullable(),
   source: z.enum(["override", "page", "place", "region"]),
   tags: z.array(z.object({ id: z.string(), name: z.string() })),
+  favourited: z.boolean(),
+  savedAt: z.number(),
+  listIds: z.array(z.string()),
 });
 
 const zEntry = z.object({ bookmarkId: z.string(), title: z.string() });
@@ -76,6 +79,7 @@ export const mapAppRouter = router({
         points: z.array(zMapPoint),
         unplaced: z.array(zEntry),
         hidden: z.array(zEntry),
+        lists: z.array(z.object({ id: z.string(), name: z.string() })),
       }),
     )
     .query(async ({ ctx }) => {
@@ -83,6 +87,7 @@ export const mapAppRouter = router({
       const points: MapPoint[] = [];
       const unplaced: z.infer<typeof zEntry>[] = [];
       const hidden: z.infer<typeof zEntry>[] = [];
+      const lists = new Map<string, string>();
 
       const listed = await listPlacedBookmarks(
         ctx.db,
@@ -108,10 +113,23 @@ export const mapAppRouter = router({
             ...location,
             url: bookmark.url,
             tags: bookmark.tags,
+            favourited: bookmark.favourited,
+            savedAt: bookmark.savedAt,
+            listIds: bookmark.lists.map((l) => l.id),
           });
+          for (const list of bookmark.lists) {
+            lists.set(list.id, list.name);
+          }
         }
       }
-      return { points, unplaced, hidden };
+      return {
+        points,
+        unplaced,
+        hidden,
+        lists: [...lists]
+          .map(([id, name]) => ({ id, name }))
+          .sort((a, b) => a.name.localeCompare(b.name)),
+      };
     }),
 
   searchPlaces: sessionProcedure

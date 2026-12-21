@@ -11,7 +11,9 @@ import { useTRPC } from "@karakeep/shared-react/trpc";
 
 import BookmarkList from "./BookmarkList";
 import type { PointGroup, ViewBounds } from "./group";
-import { groupPoints, pointsInView } from "./group";
+import { filterPoints, groupPoints, NO_FILTER, pointsInView } from "./group";
+import type { MapFilter } from "./group";
+import MapFilterBar from "./MapFilterBar";
 import PlacePanel from "./PlacePanel";
 
 const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false });
@@ -26,7 +28,9 @@ export default function MapView() {
       onSuccess: () => queryClient.invalidateQueries(api.map.get.queryFilter()),
     }),
   );
-  const [tag, setTag] = useState("");
+  const [filter, setFilter] = useState<MapFilter>(NO_FILTER);
+  // Fixed when the page opens: "last 30 days" is measured from then.
+  const [now] = useState(() => Date.now());
   const [selected, setSelected] = useState<string | null>(null);
   const [movingKey, setMovingKey] = useState<string | null>(null);
   const [center, setCenter] = useState<[number, number] | null>(null);
@@ -34,8 +38,8 @@ export default function MapView() {
   const [view, setView] = useState<ViewBounds | null>(null);
 
   const groups = useMemo(
-    () => groupPoints(data?.points ?? [], tag || null),
-    [data, tag],
+    () => groupPoints(filterPoints(data?.points ?? [], filter, now), null),
+    [data, filter, now],
   );
   const tags = useMemo(
     () =>
@@ -83,19 +87,12 @@ export default function MapView() {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <select
-          value={tag}
-          onChange={(e) => setTag(e.target.value)}
-          aria-label={t("map.filter")}
-          className="h-9 max-w-full rounded-md border bg-background px-2 text-sm"
-        >
-          <option value="">{t("map.all_tags")}</option>
-          {tags.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </select>
+        <MapFilterBar
+          filter={filter}
+          onChange={setFilter}
+          tags={tags}
+          lists={data?.lists ?? []}
+        />
         <Button variant="outline" size="sm" onClick={locate}>
           {t("map.near_me")}
         </Button>

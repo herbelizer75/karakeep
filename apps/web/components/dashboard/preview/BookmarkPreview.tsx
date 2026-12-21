@@ -66,6 +66,7 @@ import LinkContentSection, {
   useLinkSection,
 } from "./LinkContentSection";
 import { NoteEditor } from "./NoteEditor";
+import SimilarBookmarks from "./SimilarBookmarks";
 import { hostname } from "./SavedPageOverview";
 import { TextContentSection } from "./TextContentSection";
 
@@ -559,6 +560,9 @@ export default function BookmarkPreview({
       <HighlightsBox bookmarkId={bookmark.id} readOnly={!isOwner} />
       <Separator />
       <AttachmentBox bookmark={bookmark} readOnly={!isOwner} />
+      {isOwner && (
+        <SimilarBookmarks key={bookmark.id} bookmarkId={bookmark.id} />
+      )}
     </div>
   );
 

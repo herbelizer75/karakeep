@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import type { MapPoint } from "@karakeep/trpc/routers/map";
 
-import { groupPoints, pointsInView } from "./group";
+import { filterPoints, groupPoints, pointsInView } from "./group";
 
 const point = (id: string, lat: number, ...tags: string[]): MapPoint => ({
   bookmarkId: id,
@@ -12,6 +12,9 @@ const point = (id: string, lat: number, ...tags: string[]): MapPoint => ({
   lng: 7,
   source: "place",
   tags: tags.map((name) => ({ id: name, name })),
+  favourited: false,
+  savedAt: 0,
+  listIds: [],
 });
 
 describe("groupPoints", () => {
@@ -69,5 +72,27 @@ describe("pointsInView", () => {
     expect(
       ids([fiji], { south: -20, west: 170, north: -10, east: 190 }),
     ).toEqual(["fiji"]);
+  });
+});
+
+describe("filterPoints", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const now = 100 * DAY;
+  const none = { tag: "", listId: "", favourite: false, days: 0 };
+  const a = { ...point("a", 50, "Wanderung"), listIds: ["l1"], savedAt: now };
+  const b = { ...point("b", 51), favourited: true, savedAt: now - 40 * DAY };
+
+  test("keeps everything without a filter", () => {
+    expect(filterPoints([a, b], none, now)).toEqual([a, b]);
+  });
+
+  test("combines the filters", () => {
+    const ids = (f: Partial<typeof none>) =>
+      filterPoints([a, b], { ...none, ...f }, now).map((p) => p.bookmarkId);
+    expect(ids({ tag: "Wanderung" })).toEqual(["a"]);
+    expect(ids({ listId: "l1" })).toEqual(["a"]);
+    expect(ids({ favourite: true })).toEqual(["b"]);
+    expect(ids({ days: 30 })).toEqual(["a"]);
+    expect(ids({ days: 30, favourite: true })).toEqual([]);
   });
 });

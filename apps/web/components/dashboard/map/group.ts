@@ -7,6 +7,36 @@ export interface PointGroup {
   points: MapPoint[];
 }
 
+export interface MapFilter {
+  tag: string;
+  listId: string;
+  favourite: boolean;
+  /** Only bookmarks saved within this many days; 0 means any time. */
+  days: number;
+}
+
+export const NO_FILTER: MapFilter = {
+  tag: "",
+  listId: "",
+  favourite: false,
+  days: 0,
+};
+
+export function filterPoints(
+  points: MapPoint[],
+  filter: MapFilter,
+  now: number,
+): MapPoint[] {
+  const since = filter.days > 0 ? now - filter.days * 24 * 60 * 60 * 1000 : 0;
+  return points.filter(
+    (p) =>
+      (!filter.tag || p.tags.some((t) => t.name === filter.tag)) &&
+      (!filter.listId || p.listIds.includes(filter.listId)) &&
+      (!filter.favourite || p.favourited) &&
+      p.savedAt >= since,
+  );
+}
+
 export function groupPoints(
   points: MapPoint[],
   tag: string | null,

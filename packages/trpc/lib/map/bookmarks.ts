@@ -11,6 +11,11 @@ export interface PlacedBookmark {
   title: string | null;
   url: string | null;
   tags: { id: string; name: string }[];
+  favourited: boolean;
+  /** Milliseconds since epoch. */
+  savedAt: number;
+  /** Manual lists the bookmark is in. */
+  lists: { id: string; name: string }[];
 }
 
 /**
@@ -42,9 +47,19 @@ export async function listPlacedBookmarks(
         userId ? eq(bookmarks.userId, userId) : undefined,
         or(inArray(b.id, placed), inArray(b.id, alsoIds)),
       ),
-    columns: { id: true, userId: true, title: true },
+    columns: {
+      id: true,
+      userId: true,
+      title: true,
+      favourited: true,
+      createdAt: true,
+    },
     with: {
       link: { columns: { url: true, title: true } },
+      bookmarksInLists: {
+        columns: {},
+        with: { list: { columns: { id: true, name: true, type: true } } },
+      },
       tagsOnBookmarks: {
         columns: {},
         with: { tag: { columns: { id: true, name: true } } },
@@ -58,6 +73,11 @@ export async function listPlacedBookmarks(
     title: row.title ?? row.link?.title ?? null,
     url: row.link?.url ?? null,
     tags: row.tagsOnBookmarks.map((t) => t.tag),
+    favourited: !!row.favourited,
+    savedAt: row.createdAt.getTime(),
+    lists: row.bookmarksInLists
+      .filter((m) => m.list.type === "manual")
+      .map((m) => ({ id: m.list.id, name: m.list.name })),
   }));
 }
 

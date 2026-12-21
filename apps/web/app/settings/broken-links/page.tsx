@@ -7,6 +7,7 @@ import {
   MaintenanceSearch,
   SelectionCheckbox,
 } from "@/components/settings/Maintenance";
+import CheckAllLinksButton from "@/components/settings/CheckAllLinksButton";
 import { RowActionsMenu } from "@/components/settings/RowActions";
 import {
   SettingsPage,
@@ -234,6 +235,7 @@ export default function BrokenLinksPage() {
       <SettingsPage
         title={t("settings.broken_links.broken_links")}
         description={t("settings.broken_links.description")}
+        action={<CheckAllLinksButton />}
       >
         <Empty className="border">
           <EmptyHeader>
@@ -254,6 +256,7 @@ export default function BrokenLinksPage() {
     <SettingsPage
       title={t("settings.broken_links.broken_links")}
       description={t("settings.broken_links.description")}
+      action={<CheckAllLinksButton />}
     >
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {categories.map((value) => (
