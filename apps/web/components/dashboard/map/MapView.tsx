@@ -56,6 +56,13 @@ export default function MapView() {
     [group, groups, view],
   );
 
+  // Moving the map shows what is in view again instead of the last place.
+  const onView = useCallback((bounds: ViewBounds) => {
+    setView(bounds);
+    setSelected(null);
+    setMovingKey(null);
+  }, []);
+
   const onMoved = useCallback(
     (moved: PointGroup, lat: number, lng: number) => {
       for (const p of moved.points) {
@@ -109,7 +116,8 @@ export default function MapView() {
           center={center}
           onSelect={setSelected}
           onMoved={onMoved}
-          onView={setView}
+          onView={onView}
+          fitKey={JSON.stringify(filter)}
         />
         <section
           aria-label={t("map.in_view")}

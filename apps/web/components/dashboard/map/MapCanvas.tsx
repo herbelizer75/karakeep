@@ -18,6 +18,7 @@ export default function MapCanvas({
   onSelect,
   onMoved,
   onView,
+  fitKey,
 }: {
   groups: PointGroup[];
   movingKey: string | null;
@@ -25,11 +26,13 @@ export default function MapCanvas({
   onSelect: (key: string) => void;
   onMoved: (group: PointGroup, lat: number, lng: number) => void;
   onView: (bounds: ViewBounds) => void;
+  // Changes when the filter changes: the map then zooms to the new hits.
+  fitKey: string;
 }) {
   const element = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map>(null);
   const layer = useRef<L.MarkerClusterGroup>(null);
-  const fitted = useRef(false);
+  const fitted = useRef<string | null>(null);
 
   useEffect(() => {
     const created = L.map(element.current!).setView([50.1, 8.2], 7);
@@ -54,7 +57,7 @@ export default function MapCanvas({
       resized.disconnect();
       created.remove();
       map.current = null;
-      fitted.current = false;
+      fitted.current = null;
     };
   }, [onView]);
 
@@ -77,14 +80,14 @@ export default function MapCanvas({
       });
       layer.current.addLayer(marker);
     }
-    if (!fitted.current && groups.length > 0) {
+    if (fitted.current !== fitKey && groups.length > 0) {
       map.current.fitBounds(L.latLngBounds(groups.map((g) => [g.lat, g.lng])), {
         padding: [30, 30],
         maxZoom: 11,
       });
-      fitted.current = true;
+      fitted.current = fitKey;
     }
-  }, [groups, movingKey, onSelect, onMoved]);
+  }, [groups, movingKey, onSelect, onMoved, fitKey]);
 
   useEffect(() => {
     if (center) {
